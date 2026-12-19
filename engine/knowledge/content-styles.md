@@ -57,6 +57,9 @@ Read this before every edit. It is craft for everyone. One person's taste is in 
 | Skit with a serious message | Repeat one strong reaction as an icebreaker and transition. It balances serious and funny | taught |
 | Skit | A laugh that is seen must be heard | taught |
 | Any change of scene | Start the next scene's sound before its picture (J-cut), so the change feels smooth | taught |
+| Question and answer | Almost no gap. Show the person who answers before the question ends (L-cut), so it feels like one scene | taught |
+| A button or action with a sound in real life | Put the sound on the exact moment | taught |
+| End card after a scene | Let the scene go on in slow motion under the colour and text, voice at normal speed, nobody looking at the camera | taught |
 | Serious part, one take | Keep the person one size. No jumping closer and back | taught |
 | Payoff line | A closer cut may help | taught |
 | Second camera | Nobody at the edge who should not be there, and the picture is sharp | taught |

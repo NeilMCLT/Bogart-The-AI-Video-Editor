@@ -16,6 +16,9 @@ projects/NAME/project.json holds the whole edit. Times are seconds inside the ra
     tight    true cuts the pauses inside the take
     sound    false mutes the take
     lead     seconds its sound starts before its picture, over the shot before it (J-cut)
+    trail    seconds its sound goes on under the next shot's picture (L-cut)
+    slow     0.45 plays the picture at 45% speed; the sound stays normal
+    zoom     {from, to, size, x, y}: slow push towards x, y of the crop, in seconds of the shot
     quiet    [[a, b]]: seconds in the take to silence, such as a voice behind the camera
     phone    true makes the voice sound like a phone line
     boost    dB to add as it is, for a shot where nobody speaks
@@ -25,7 +28,8 @@ projects/NAME/project.json holds the whole edit. Times are seconds inside the ra
     label    white box at the top, label_for = how many seconds it stays
     name, role   who is speaking
     freeze   seconds to hold the last frame of the shot before it, instead of take/from/to
-    tint     colour for that frame, title and note: text on it, " | " between lines,
+    moving   true lets that picture play on, at the same speed, instead of holding it
+    tint     colour for that picture, title and note: text on it, " | " between lines,
              note_at = seconds until the note appears
 The raw takes are only read.
 """
@@ -136,6 +140,16 @@ def spoken(say, words):
     return out
 
 
+def begins(sound, start, end):
+    """When a caption's voice is really heard; the transcript often starts it too early."""
+    size = RATE // 50
+    blocks = sound[:len(sound) // size * size].reshape(-1, size)
+    level = 10 * np.log10((blocks ** 2).mean(1) + 1e-12)
+    loud = np.flatnonzero(level > np.percentile(level, 90) - 20) / 50
+    loud = loud[(loud >= start) & (loud < end)]
+    return max(0, loud[0] - 0.04) if len(loud) else start
+
+
 def lay_out(project, folder):
     """Turn the shots into pieces of picture, with their place in the finished video."""
     footage, fps, now = Path(project["footage"]), project["fps"], 0
@@ -145,10 +159,11 @@ def lay_out(project, folder):
         if "freeze" in shot:
             if not parts:
                 sys.exit(f"shot {n}: freeze needs a shot before it")
-            last = parts[-1]
-            parts.append(dict(shot=shot, file=last["file"],
-                              at=last["at"] + (last["frames"] - 1) / fps,
-                              frames=round(shot["freeze"] * fps), crop=last["crop"], still=True))
+            last, on = parts[-1], shot.get("moving", False)
+            used = last["frames"] - (0 if on else 1)
+            parts.append(dict(shot=shot, file=last["file"], slow=last["slow"],
+                              at=last["at"] + used / fps * last["slow"],
+                              frames=round(shot["freeze"] * fps), crop=last["crop"], still=not on))
             now += parts[-1]["frames"]
             shot["end"] = now
             continue
@@ -165,15 +180,23 @@ def lay_out(project, folder):
         lead = round(shot.get("lead", 0) * fps)
         if lead > now or lead >= sum(y - x for x, y in cuts):
             sys.exit(f"shot {n}: lead is longer than the shot or starts before the video")
+        trail = round(shot.get("trail", 0) * fps)
+        left = sum(y - x for x, y in cuts) - lead - trail  # frames of its own picture still to show
+        if left <= 0:
+            sys.exit(f"shot {n}: lead and trail leave no picture")
+        slow = shot.get("slow", 1)
         place = now - lead  # where the sound goes; the picture waits until now
         heard = spoken(shot["say"], [w for w in words_of(take, folder, project["language"])
                                      if w["end"] > a and w["start"] < b]) if shot.get("say") else []
+        heard = [(text, a + begins(sound, start - a, end - a), end) for text, start, end in heard]
         for k, (x, y) in enumerate(cuts):
             crop = shot["punch"] if k % 2 and "punch" in shot else shot.get("crop", [1, .5, .5])
             hidden = min(max(0, now - place), y - x)
-            if y - x > hidden:
-                parts.append(dict(shot=shot, file=file, at=begin + (x + hidden) / fps,
-                                  frames=y - x - hidden, crop=crop))
+            seen = min(y - x - hidden, left)
+            if seen > 0:
+                parts.append(dict(shot=shot, file=file, at=begin + (x + hidden) / fps * slow,
+                                  frames=seen, crop=crop, slow=slow))
+                left -= seen
             shot["sound_data"].append((place, take, a + x / fps, (y - x) / fps))
             for text, s, e in heard:
                 s, e = max(s - a, x / fps), min(e - a, y / fps)
@@ -184,10 +207,11 @@ def lay_out(project, folder):
                     else:
                         lines.append([s, e, text, (n, text)])
             place += y - x
-            now = max(now, place)
+        now = place - trail
         shot["end"] = now
     for one, two in zip(lines, lines[1:] + [[1e9]]):  # no flicker between captions
-        shot_end = project["shots"][one[3][0] - 1]["end"] / fps
+        shot = project["shots"][one[3][0] - 1]
+        shot_end = shot["end"] / fps + shot.get("trail", 0)
         one[1] = min(two[0], shot_end, one[1] + 0.35)
     return parts, [x[:3] for x in lines], now
 
@@ -330,24 +354,47 @@ def tint(hex_colour):
         for n, c in zip("rgb", rgb)) + ",vignette=angle=0.5"
 
 
+def push(zoom, fps):
+    """Ease from the whole crop towards one point of it. Moves by fractions of a pixel."""
+    size, begin = zoom["size"], zoom["from"] * fps
+    x, y = (min(max(zoom[k] - 0.5 / size, 0), 1 - 1 / size) for k in "xy")
+    t = f"clip((in-{begin:.2f})/{zoom['to'] * fps - begin:.2f}\\,0\\,1)"
+    ease = f"({t}*{t}*(3-2*{t}))"
+    x0, x1 = f"W*{x:.4f}*{ease}", f"W-W*{1 - x - 1 / size:.4f}*{ease}"
+    y0, y1 = f"H*{y:.4f}*{ease}", f"H-H*{1 - y - 1 / size:.4f}*{ease}"
+    return (f",perspective=x0={x0}:y0={y0}:x1={x1}:y1={y0}:x2={x0}:y2={y1}:x3={x1}:y3={y1}"
+            ":interpolation=cubic:eval=frame")
+
+
 def render(project, parts, ass, sound, dst):
     (w, h), fps = project["size"], project["fps"]
     inputs, graph = [], []
     for i, p in enumerate(parts):
         size, x, y = p["crop"]
         x, y = (min(max(v - 0.5 / size, 0), 1 - 1 / size) for v in (x, y))
-        inputs += ["-ss", f"{max(0, p['at']):.4f}", "-t", f"{p['frames'] / fps + 0.5:.4f}",
-                   "-i", str(p["file"])]
+        slow, look = p["slow"], p["shot"]
+        inputs += ["-ss", f"{max(0, p['at']):.4f}",
+                   "-t", f"{p['frames'] / fps * slow + 0.5:.4f}", "-i", str(p["file"])]
+        fit = (f"crop=iw/{size}:ih/{size}:iw*{x:.4f}:ih*{y:.4f},"
+               f"scale={w}:{h}:flags=lanczos,setsar=1,format=yuv420p")
         chain = f"[{i}:v:0]setpts=PTS-STARTPTS,fps={fps},"
+        if slow < 1 and not p.get("still"):  # draw the frames in between, or it would stutter
+            chain = (f"[{i}:v:0]{fit},setpts=(PTS-STARTPTS)/{slow},minterpolate=fps={fps}"
+                     ":mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,")
+            fit = "null"
         if p.get("still"):
             chain += f"trim=end_frame=1,loop=loop={p['frames']}:size=1,setpts=N/{fps}/TB,"
         else:  # a take that ends a frame early holds its last picture
             chain += "tpad=stop_mode=clone:stop_duration=0.5,"
-        chain += (f"trim=end_frame={p['frames']},crop=iw/{size}:ih/{size}:iw*{x:.4f}:ih*{y:.4f},"
-                  f"scale={w}:{h}:flags=lanczos,setsar=1,format=yuv420p")
+        chain += f"trim=end_frame={p['frames']},{fit}"
+        if "zoom" in look:
+            chain += push(look["zoom"], fps)
         if p.get("still"):
             chain += zoom_filter([(0, 1), (p["frames"] / fps, 1.04)], fps)
-            chain += tint(p["shot"]["tint"]) if "tint" in p["shot"] else ""
+            chain += tint(look["tint"]) if "tint" in look else ""
+        elif "tint" in look:  # the colour comes in over the moving picture
+            chain += (f",setpts=N/{fps}/TB,split[a{i}][b{i}];[b{i}]null{tint(look['tint'])},"
+                      f"format=yuva420p,fade=in:d=0.6:alpha=1[c{i}];[a{i}][c{i}]overlay")
         graph.append(chain + f",format=yuv420p,setpts=N/{fps}/TB[v{i}]")
     graph.append("".join(f"[v{i}]" for i in range(len(parts)))
                  + f"concat=n={len(parts)}:v=1:a=0,ass=captions.ass:fontsdir=fonts,"
