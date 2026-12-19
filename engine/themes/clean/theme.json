@@ -1,0 +1,13 @@
+{
+  "description": "Small and simple, with relaxed cuts, for professional videos.",
+  "cuts": {
+    "min_silence": 0.8
+  },
+  "captions": {
+    "font": "Trebuchet MS",
+    "size": 0.055,
+    "outline": 0.003,
+    "edge_margin": 0.18,
+    "max_chars": 36
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "description": "White captions with a black outline. The default.",
+  "cuts": {
+    "min_silence": 0.6,
+    "pad": 0.03,
+    "threshold": null
+  },
+  "captions": {
+    "show": true,
+    "font": "Arial",
+    "bold": true,
+    "italic": false,
+    "case": "normal",
+    "punctuation": true,
+    "size": 0.07,
+    "color": "#FFFFFF",
+    "outline_color": "#000000",
+    "outline": 0.006,
+    "shadow": 0.002,
+    "shadow_color": "#000000",
+    "shadow_opacity": 0.5,
+    "position": "bottom",
+    "edge_margin": 0.22,
+    "side_margin": 0.08,
+    "max_chars": 30,
+    "linger": 0.25
+  },
+  "zoom": {
+    "mode": "none",
+    "rate": 0.015,
+    "max": 0.08,
+    "shake": 1.5
+  },
+  "emphasis": {
+    "show": true,
+    "font": null,
+    "case": "upper",
+    "color": "#FFD60A",
+    "move": "pop",
+    "y": 0.8,
+    "width": 0.66,
+    "height": 0.18
+  },
+  "graphics": {
+    "show": true,
+    "font": null,
+    "case": "normal",
+    "color": "#FFFFFF",
+    "key_color": "#FFD60A",
+    "text_color": "#171717",
+    "shadow": 0.006,
+    "shadow_color": "#171717",
+    "y": 0.14,
+    "width": 0.62,
+    "height": 0.17
+  },
+  "sounds": {
+    "on": true,
+    "level": -6,
+    "word": "none",
+    "key": "thump",
+    "circle": "pop",
+    "morph": "whoosh"
+  },
+  "music": {
+    "track": "none",
+    "level": -20,
+    "hook": false,
+    "duck": false,
+    "rise": 9,
+    "start": 0,
+    "fade_in": 0.2,
+    "fade_out": 1.2
+  },
+  "logo": {
+    "file": "none",
+    "position": "top-right",
+    "width": 0.16,
+    "margin_x": 0.05,
+    "margin_y": 0.05,
+    "opacity": 1,
+    "edge": 0
+  },
+  "color": {
+    "look": "none",
+    "exposure": null,
+    "contrast": null,
+    "saturation": null,
+    "warmth": null,
+    "tint": null,
+    "fade": null,
+    "shadows": null,
+    "highlights": null,
+    "rolloff": null,
+    "skin": null,
+    "vignette": null
+  }
+}

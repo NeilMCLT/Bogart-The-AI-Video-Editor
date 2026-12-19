@@ -1,0 +1,17 @@
+# yours, never uploaded
+/Videos/*
+!/Videos/README.md
+/My Style/*
+!/My Style/README.md
+/engine/projects/
+/engine/creators/
+
+# installed by setup.sh
+/engine/.venv/
+/engine/bin/
+/engine/models/
+
+__pycache__/
+*.pyc
+.DS_Store
+._*

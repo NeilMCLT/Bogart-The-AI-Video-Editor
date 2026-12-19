@@ -1,0 +1,13 @@
+{
+  "description": "Teal shadows, warm light, natural skin and deeper contrast. Medium strength.",
+  "exposure": -0.05,
+  "contrast": 0.4,
+  "saturation": -0.05,
+  "warmth": 0.12,
+  "shadows": 0.75,
+  "highlights": 0.5,
+  "fade": 0.15,
+  "rolloff": 0.15,
+  "skin": 0.7,
+  "vignette": 0.4
+}

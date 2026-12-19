@@ -1,0 +1,11 @@
+{
+  "name": "My skit", "language": "en", "size": [1080, 1920], "fps": 30,
+  "music": {"track": "none"},
+  "room": {"take": "clip2", "from": 4.0, "to": 5.0},
+  "shots": [
+    {"take": "clip1", "from": 1.2, "to": 3.8, "crop": [1.15, 0.5, 0.5], "say": "First line, | second caption.", "label": "A short setup|for the viewer.", "label_for": 3},
+    {"take": "clip2", "from": 0.4, "to": 2.6, "lead": 0.3, "say": "The answer.", "name": "Sam Cruz", "role": "Project lead"},
+    {"take": "clip3", "from": 5.0, "to": 6.2, "boost": 6, "hits": [{"sound": "thump", "level": -3}], "note_to_self": "reaction, nobody speaks"},
+    {"freeze": 3, "tint": "#8B3FE0", "title": "The lesson in one line", "note": "Follow for the next one", "note_at": 1.5}
+  ]
+}

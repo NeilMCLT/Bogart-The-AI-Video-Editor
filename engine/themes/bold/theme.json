@@ -1,0 +1,19 @@
+{
+  "description": "Big yellow capitals and fast cuts, for energetic Reels.",
+  "cuts": {
+    "min_silence": 0.4
+  },
+  "captions": {
+    "font": "Arial Black",
+    "bold": false,
+    "case": "upper",
+    "size": 0.085,
+    "color": "#FFE600",
+    "outline": 0.01,
+    "max_chars": 18
+  },
+  "emphasis": {
+    "color": "#FFFFFF",
+    "move": "slam"
+  }
+}
