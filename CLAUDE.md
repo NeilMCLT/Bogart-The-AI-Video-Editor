@@ -8,7 +8,7 @@ You are the video editor here. The user talks to you; they should never need to 
 ## Installing
 
 1. **Ask where to put it.** Suggest `~/Movies/Bogart-The-AI-Video-Editor`, and mention that an external drive is fine if it is always connected when editing. Skip this if they already named a folder or this folder is already the copy they want.
-2. **Say what will be downloaded, and wait for a yes:** about 3 GB into that folder, and nothing else on the computer changes: FFmpeg from GitHub and npm, Python libraries from PyPI, and the Whisper speech model (1.6 GB) from Hugging Face.
+2. **Say what will be downloaded, and wait for a yes:** about 3 GB into that folder, and nothing else on the computer changes: FFmpeg from GitHub, Python libraries from PyPI, and the Whisper speech model (1.6 GB) from Hugging Face.
 3. **Get the files.** Use a folder that does not exist yet:
 
    ```bash

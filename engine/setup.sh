@@ -5,8 +5,8 @@ cd "$(dirname "$0")"
 
 FFMPEG_URL="https://github.com/eugeneware/ffmpeg-static/releases/download/b6.0/ffmpeg-darwin-arm64"
 FFMPEG_SUM="a90e3db6a3fd35f6074b013f948b1aa45b31c6375489d39e572bea3f18336584"
-FFPROBE_URL="https://registry.npmjs.org/ffprobe-static/-/ffprobe-static-3.1.0.tgz"
-FFPROBE_SUM="c846d5db9d3b5bc33f987725e21f3ea14953931221c191575918e907ad6c18ff"
+FFPROBE_URL="https://github.com/eugeneware/ffmpeg-static/releases/download/b6.0/ffprobe-darwin-arm64"
+FFPROBE_SUM="bb2db6f5d8cef919da12fbf592119a987202a8c060a886f3cab091f9cab90b64"
 MODEL="whisper-large-v3-turbo"
 MODEL_VERSION="a4aaeec0636e6fef84abdcbe3544cb2bf7e9f6fb"
 
@@ -38,19 +38,15 @@ echo "2/5 FFmpeg"
 mkdir -p bin
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-if ! matches bin/ffmpeg "$FFMPEG_SUM"; then
-  curl --fail --location --silent --show-error -o "$work/ffmpeg" "$FFMPEG_URL"
-  matches "$work/ffmpeg" "$FFMPEG_SUM" || stop "the FFmpeg download is not the expected file."
-  chmod +x "$work/ffmpeg"; mv "$work/ffmpeg" bin/ffmpeg
-fi
-if ! matches bin/ffprobe "$FFPROBE_SUM"; then
-  curl --fail --location --silent --show-error -o "$work/ffprobe.tgz" "$FFPROBE_URL"
-  tar -xzf "$work/ffprobe.tgz" -C "$work" package/bin/darwin/arm64/ffprobe
-  matches "$work/package/bin/darwin/arm64/ffprobe" "$FFPROBE_SUM" ||
-    stop "the ffprobe download is not the expected file."
-  chmod +x "$work/package/bin/darwin/arm64/ffprobe"
-  mv "$work/package/bin/darwin/arm64/ffprobe" bin/ffprobe
-fi
+get() {  # name, address, checksum
+  matches "bin/$1" "$3" && return
+  curl --fail --location --silent --show-error --retry 3 -o "$work/$1" "$2"
+  matches "$work/$1" "$3" || stop "the $1 download is not the expected file."
+  chmod +x "$work/$1"
+  mv "$work/$1" "bin/$1"
+}
+get ffmpeg "$FFMPEG_URL" "$FFMPEG_SUM"
+get ffprobe "$FFPROBE_URL" "$FFPROBE_SUM"
 
 echo "3/5 Speech model (1.6 GB the first time)"
 if [ ! -f "models/$MODEL/weights.safetensors" ]; then
