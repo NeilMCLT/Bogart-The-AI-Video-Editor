@@ -8,7 +8,7 @@ fi
 if [ ! -f "$here/tools/$1.py" ] || [ -z "$1" ]; then
   [ -n "$1" ] && echo "No tool called $1." >&2
   echo "engine/run TOOL --help explains each one:"
-  for tool in edit scenes cut_dead_air transcribe stress corrections color images sounds music; do
+  for tool in edit scenes cut_dead_air transcribe stress corrections color images sounds music jobs; do
     printf "  %-14s %s\n" "$tool" "$(sed -n '2s/"""//gp' "$here/tools/$tool.py")"
   done
   [ -z "$1" ]

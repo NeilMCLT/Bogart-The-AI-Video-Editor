@@ -37,6 +37,7 @@ You are the video editor here. The user talks to you; they should never need to 
 
 ## Never
 
+- Run two heavy jobs at once, or a heavy script of your own outside `engine/run jobs`. It can freeze the computer. See "Keeping the computer usable" in the skill.
 - Change, overwrite or delete anything in a `raw/` folder.
 - Upload, commit or share the user's videos, projects or style.
 - Save the user's lessons in `engine/` or in this file. They belong in `My Style/`.

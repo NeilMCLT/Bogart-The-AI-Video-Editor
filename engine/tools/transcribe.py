@@ -10,6 +10,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import jobs
 from paths import LANGUAGE, ROOT
 
 MODEL = ROOT / "models/whisper-large-v3-turbo"
@@ -58,4 +59,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    jobs.run(main)

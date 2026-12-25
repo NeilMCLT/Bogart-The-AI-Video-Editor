@@ -44,6 +44,7 @@ from pathlib import Path
 import numpy as np
 
 import captions as cap
+import jobs
 import kinetic
 import music
 import paths
@@ -366,20 +367,18 @@ def push(zoom, fps):
             ":interpolation=cubic:eval=frame")
 
 
-def render(project, parts, ass, sound, dst):
+def pictures(project, parts):
+    """For each piece, the command that draws it as raw frames, and how many there are."""
     (w, h), fps = project["size"], project["fps"]
-    inputs, graph = [], []
-    for i, p in enumerate(parts):
+    for p in parts:
         size, x, y = p["crop"]
         x, y = (min(max(v - 0.5 / size, 0), 1 - 1 / size) for v in (x, y))
         slow, look = p["slow"], p["shot"]
-        inputs += ["-ss", f"{max(0, p['at']):.4f}",
-                   "-t", f"{p['frames'] / fps * slow + 0.5:.4f}", "-i", str(p["file"])]
         fit = (f"crop=iw/{size}:ih/{size}:iw*{x:.4f}:ih*{y:.4f},"
                f"scale={w}:{h}:flags=lanczos,setsar=1,format=yuv420p")
-        chain = f"[{i}:v:0]setpts=PTS-STARTPTS,fps={fps},"
+        chain = f"[0:v:0]setpts=PTS-STARTPTS,fps={fps},"
         if slow < 1 and not p.get("still"):  # draw the frames in between, or it would stutter
-            chain = (f"[{i}:v:0]{fit},setpts=(PTS-STARTPTS)/{slow},minterpolate=fps={fps}"
+            chain = (f"[0:v:0]{fit},setpts=(PTS-STARTPTS)/{slow},minterpolate=fps={fps}"
                      ":mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,")
             fit = "null"
         if p.get("still"):
@@ -393,23 +392,31 @@ def render(project, parts, ass, sound, dst):
             chain += zoom_filter([(0, 1), (p["frames"] / fps, 1.04)], fps)
             chain += tint(look["tint"]) if "tint" in look else ""
         elif "tint" in look:  # the colour comes in over the moving picture
-            chain += (f",setpts=N/{fps}/TB,split[a{i}][b{i}];[b{i}]null{tint(look['tint'])},"
-                      f"format=yuva420p,fade=in:d=0.6:alpha=1[c{i}];[a{i}][c{i}]overlay")
-        graph.append(chain + f",format=yuv420p,setpts=N/{fps}/TB[v{i}]")
-    graph.append("".join(f"[v{i}]" for i in range(len(parts)))
-                 + f"concat=n={len(parts)}:v=1:a=0,ass=captions.ass:fontsdir=fonts,"
-                 "format=yuv420p[v]")
-    graph.append(f"[{len(parts)}:a:0]alimiter=limit=0.89:level=false:latency=true[a]")
+            chain += (f",setpts=N/{fps}/TB,split[a][b];[b]null{tint(look['tint'])},"
+                      "format=yuva420p,fade=in:d=0.6:alpha=1[c];[a][c]overlay")
+        yield [FFMPEG, "-v", "error", "-ss", f"{max(0, p['at']):.4f}",
+               "-t", f"{p['frames'] / fps * slow + 0.5:.4f}", "-i", str(p["file"]),
+               "-filter_complex", chain + f",format=yuv420p,setpts=N/{fps}/TB[v]", "-map", "[v]",
+               "-fps_mode", "passthrough", "-f", "rawvideo", "-"], p["frames"]
+
+
+def render(project, parts, ass, sound, dst):
+    """One piece at a time goes into the final encode, so a long video needs no more memory."""
+    (w, h), fps = project["size"], project["fps"]
+    graph = ["[0:v:0]setpts=N/FR/TB,ass=captions.ass:fontsdir=fonts,format=yuv420p[v]",
+             "[1:a:0]alimiter=limit=0.89:level=false:latency=true[a]"]
     with tempfile.TemporaryDirectory() as tmp:
         Path(tmp, "graph.txt").write_text(";\n".join(graph))
         Path(tmp, "captions.ass").write_text(ass, encoding="utf-8")
         Path(tmp, "fonts").symlink_to(ROOT / "resources/fonts")
         sounds.write_wav(Path(tmp, "mix.wav"), np.clip(sound, -1, 1), 2)
         colour = {k: "bt709" for k in ("color_primaries", "color_transfer", "color_space")}
-        subprocess.run([FFMPEG, "-v", "error", "-n", *inputs, "-i", "mix.wav",
-                        "-filter_complex_script", "graph.txt", "-map", "[v]", "-map", "[a]",
-                        *encoder_args(colour), "-r", str(fps), "-c:a", "aac", "-b:a", "256k",
-                        "-movflags", "+faststart", str(dst.resolve())], cwd=tmp, check=True)
+        jobs.join(pictures(project, parts), w * h * 3 // 2,
+                  [FFMPEG, "-v", "error", "-n", "-f", "rawvideo", "-pix_fmt", "yuv420p",
+                   "-s", f"{w}x{h}", "-r", str(fps), "-i", "-", "-i", "mix.wav",
+                   "-filter_complex_script", "graph.txt", "-map", "[v]", "-map", "[a]",
+                   *encoder_args(colour), "-r", str(fps), "-c:a", "aac", "-b:a", "256k",
+                   "-movflags", "+faststart", str(dst.resolve())], cwd=tmp)
 
 
 def main():
@@ -452,4 +459,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    jobs.run(main)

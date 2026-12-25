@@ -14,6 +14,7 @@ import tempfile
 from fractions import Fraction
 from pathlib import Path
 
+import jobs
 import paths
 
 ROOT = paths.ROOT
@@ -272,4 +273,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    jobs.run(main)

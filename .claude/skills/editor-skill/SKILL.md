@@ -36,6 +36,17 @@ If `engine/.venv` is missing, the editor is not installed yet: follow `CLAUDE.md
 - FFmpeg and ffprobe: inspecting, cutting, joining, converting, audio work
 - HyperFrames, when it is installed: motion graphics, titles, captions, overlays. Read the `hyperframes` skill before using it.
 
+## Keeping the computer usable
+
+FFmpeg opens and makes the video. Each open one holds 0.3 to 1 GB, so many at once fill the memory and freeze the whole computer.
+
+- Work in order: finish one heavy job (render, transcription, analysis, browser render), then start the next. The tools wait for each other by themselves; a line that says "waiting" is normal, so don't start the job again another way.
+- Use the tools that exist. Run a heavy script of your own only with `engine/run jobs my_script.py`: it takes its turn, is stopped before it can fill the memory, and leaves nothing open.
+- In such a script, read an FFmpeg pipe only inside `with jobs.reader(command) as film:` and finish it before opening the next. Never leave a `Popen` in a generator, and never start copies of a script side by side (`&`, `xargs -P`, thread or process pools).
+- For many pictures from one take, read the take once and keep the frames you need. For one picture, use `subprocess.run` with `-frames:v 1`. Put at most 8 `-i` inputs in one command, also for contact sheets.
+- STOPPED means the job was too big: make the parts smaller. Don't raise the limit.
+- At the end, close the headless browsers you opened.
+
 ## Choosing the style
 
 Do this before every edit. The user leaves the choice to you; the aim is to already know how to approach a video when the files arrive.

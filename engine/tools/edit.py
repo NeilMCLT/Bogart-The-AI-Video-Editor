@@ -27,6 +27,7 @@ import captions as cap
 import color
 import corrections
 import images
+import jobs
 import kinetic
 import music
 import paths
@@ -363,4 +364,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    jobs.run(main)
